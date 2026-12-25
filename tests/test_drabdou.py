@@ -6,9 +6,9 @@ from datetime import date
 
 import pytest
 
-from pycheckup import checks, scanner
-from pycheckup.lessons import LESSONS
-from pycheckup.scanner import Env, PathEntry, Python, Setup
+from drabdou import checks, scanner
+from drabdou.lessons import LESSONS
+from drabdou.scanner import Env, PathEntry, Python, Setup
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 TODAY = date(2026, 12, 25)

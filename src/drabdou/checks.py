@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from pycheckup.scanner import is_store_shortcut, norm
+from drabdou.scanner import is_store_shortcut, norm
 
 # First day without security fixes: https://devguide.python.org/versions/
 END_OF_LIFE = {
@@ -45,7 +45,7 @@ def check_python(setup):
     if is_store_shortcut(file):
         if setup.store_app:
             yield Finding("store", "`python` goes through a Windows shortcut",
-                          f"{file}\nPyCheckup does not run these, so it cannot tell which version starts.",
+                          f"{file}\nDr. Abdou does not run these, so it cannot tell which version starts.",
                           "Run `python --version` to see it.", serious=False)
         else:
             yield Finding("store", "`python` opens the Microsoft Store instead of Python",

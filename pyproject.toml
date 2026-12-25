@@ -1,17 +1,20 @@
 [project]
-name = "pycheckup"
-version = "0.1.0"
-description = "Find out what is wrong with your Python setup, and learn why. Read-only."
+name = "drabdou4python"
+version = "0.2.0"
+description = "Dr. Abdou checks your Python setup, tells you what is wrong, and teaches you why. Read-only."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []
 
 [project.scripts]
-pycheckup = "pycheckup.cli:main"
+abdou = "drabdou.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/drabdou"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

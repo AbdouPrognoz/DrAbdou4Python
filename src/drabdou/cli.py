@@ -1,13 +1,13 @@
-"""The `pycheckup` command."""
+"""The `abdou` command."""
 import argparse
 import sys
 import textwrap
 from datetime import date
 from pathlib import Path
 
-from pycheckup.checks import check
-from pycheckup.lessons import LESSONS
-from pycheckup.scanner import find_envs, is_store_shortcut, norm, scan_setup
+from drabdou.checks import check
+from drabdou.lessons import LESSONS
+from drabdou.scanner import find_envs, is_store_shortcut, norm, scan_setup
 
 
 def colour(code, text):
@@ -53,12 +53,12 @@ def print_findings(findings):
         print(f"\n{number}. {mark}  {colour('1', finding.title)}")
         print(textwrap.indent(finding.detail, "   "))
         print(f"   {colour('32', 'Fix:')} {finding.fix}")
-        print(f"   Learn why: pycheckup explain {finding.topic}")
+        print(f"   Learn why: abdou explain {finding.topic}")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="pycheckup", description="Find out what is wrong with your Python setup, and learn why. Changes nothing.")
+        prog="abdou", description="Find out what is wrong with your Python setup, and learn why. Changes nothing.")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (("scan", "list your Pythons and virtual environments"),
                        ("doctor", "find problems and how to fix them")):
@@ -70,7 +70,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if sys.platform != "win32":
-        parser.exit(1, "PyCheckup only supports Windows for now.\n")
+        parser.exit(1, "Dr. Abdou only supports Windows for now.\n")
     sys.stdout.reconfigure(errors="replace")  # old consoles cannot print every character in a path
 
     if args.command == "explain":
