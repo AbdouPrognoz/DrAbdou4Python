@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from drabdou import checks, scanner
+from drabdou import checks, cli, quiz, scanner
 from drabdou.lessons import LESSONS
 from drabdou.scanner import Env, PathEntry, Python, Setup
 
@@ -57,8 +57,8 @@ def test_dead_and_empty_path_folders(tmp_path):
     found = titles(Setup(path_pythons=[(p.exe, p)], entries=[
         PathEntry(str(tmp_path / "Python39"), "user PATH"), PathEntry(str(empty), "user PATH"),
         PathEntry(str(scripts), "user PATH")]))
-    assert "1 PATH folder(s) for Python no longer exist" in found
-    assert "1 Python folder(s) on PATH contain no Python" in found
+    assert "Python folders on PATH that no longer exist: 1" in found
+    assert "Python folders on PATH with no Python inside: 1" in found
 
 
 @pytest.mark.parametrize("version, old", [((3, 8, 0), True), ((3, 10, 0), True), ((3, 11, 0), False), ((3, 16, 0), False)])
@@ -112,3 +112,53 @@ def test_msys2_is_recognised_despite_forward_slashes(monkeypatch):
               "version": [3, 14, 3], "bits": 64, "packages": []}
     monkeypatch.setattr(scanner, "run", lambda args: json.dumps(answer))
     assert scanner.probe("python.exe").source == "MSYS2"
+
+
+def test_health_score_never_goes_below_zero():
+    problem = checks.Finding("path", "", "", "")
+    note = checks.Finding("path", "", "", "", serious=False)
+    assert checks.health([]) == (100, "Healthy. Keep it like this.")
+    assert checks.health([problem, note])[0] == 82
+    assert checks.health([problem] * 10) == (0, "Straight to the emergency room!")
+
+
+def test_quiz_asks_about_this_computer_when_there_is_a_choice():
+    p, other = python(), python((3, 14, 0), r"C:\Py314")
+    setup = Setup(path_pythons=[(p.exe, p)], installs=[p, other], py_default=other)
+    assert [(q.answer, q.others) for q in quiz.personal_questions(setup)] == [
+        ("3.12.1", ["3.14.0"]), ("3.14.0", ["3.12.1"])]
+    assert list(quiz.personal_questions(Setup(path_pythons=[(p.exe, p)], installs=[p]))) == []
+    for some_setup in (setup, Setup()):
+        picked = quiz.pick_questions(some_setup)
+        assert len(picked) == quiz.QUESTIONS_PER_QUIZ
+        assert all(q.topic in LESSONS and q.answer not in q.others for q in picked)
+
+
+def test_quiz_asks_again_after_a_bad_answer(monkeypatch, capsys):
+    monkeypatch.setattr(quiz.random, "shuffle", lambda options: None)  # keeps the right answer first
+    for replies, right in ((["", "9", "abc", "1"], True), (["2"], False)):
+        replies = iter(replies)
+        monkeypatch.setattr("builtins.input", lambda _: next(replies))
+        assert quiz.ask(quiz.GENERAL[0]) is right
+    assert capsys.readouterr().out.count("Type a number") == 3
+
+
+def test_every_command_runs(monkeypatch, capsys, tmp_path):
+    p, other = python(), python((3, 14, 0), r"C:\Py314")
+    monkeypatch.setattr(cli, "scan_setup", lambda: Setup(
+        path_pythons=[(p.exe, p)], installs=[p, other], py_default=other))
+    monkeypatch.setattr("builtins.input", lambda _: "1")
+    for args, expected in (([], "Start with: abdou checkup"), (["scan", str(tmp_path)], "Pythons installed: 2"),
+                           (["checkup", str(tmp_path)], "85/100"), (["explain"], "launcher"),
+                           (["explain", "launcher"], "start different versions"), (["quiz"], "out of 5")):
+        cli.main(args)
+        assert expected in capsys.readouterr().out
+
+
+def test_quiz_can_be_stopped(monkeypatch, capsys):
+    def stop(_):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(cli, "scan_setup", Setup)
+    monkeypatch.setattr("builtins.input", stop)
+    cli.main(["quiz"])
+    assert "Quiz stopped" in capsys.readouterr().out
