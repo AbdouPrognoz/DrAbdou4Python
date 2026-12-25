@@ -14,6 +14,9 @@ END_OF_LIFE = {
 }
 MANY_PACKAGES = 10
 BASICS = {"pip", "setuptools", "wheel"}
+# Lowest score for each verdict, best first.
+VERDICTS = ((90, "Healthy. Keep it like this."), (70, "Just a small cold."),
+            (40, "Needs some treatment."), (0, "Straight to the emergency room!"))
 
 
 @dataclass
@@ -23,6 +26,16 @@ class Finding:
     detail: str
     fix: str
     serious: bool = True
+
+
+def count(number, word):
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+def health(findings):
+    """A score out of 100 and what Dr. Abdou thinks of it. Problems cost 15 points, notes 3."""
+    score = max(0, 100 - sum(15 if finding.serious else 3 for finding in findings))
+    return score, next(verdict for lowest, verdict in VERDICTS if score >= lowest)
 
 
 def check(setup, envs=(), today=None):
@@ -35,7 +48,7 @@ def check_python(setup):
     if not setup.path_pythons:
         if setup.installs:
             yield Finding("path", "Typing `python` does not work",
-                          f"You have {len(setup.installs)} Python(s) installed, but none is on PATH.",
+                          f"Installed: {count(len(setup.installs), 'Python')}. On PATH: none.",
                           "Start Python with `py`, or add its folder to PATH.")
         else:
             yield Finding("path", "No Python found", "Nothing is installed in the usual places.",
@@ -45,7 +58,7 @@ def check_python(setup):
     if is_store_shortcut(file):
         if setup.store_app:
             yield Finding("store", "`python` goes through a Windows shortcut",
-                          f"{file}\nDr. Abdou does not run these, so it cannot tell which version starts.",
+                          f"{file}\nDr. Abdou does not run these, so he cannot tell which version starts.",
                           "Run `python --version` to see it.", serious=False)
         else:
             yield Finding("store", "`python` opens the Microsoft Store instead of Python",
@@ -93,13 +106,13 @@ def check_launcher(setup):
 def check_path(setup):
     dead = [e for e in setup.entries if re.search("python", e.folder, re.I) and not os.path.isdir(e.folder)]
     if dead:
-        yield Finding("path", f"{len(dead)} PATH folder(s) for Python no longer exist",
+        yield Finding("path", f"Python folders on PATH that no longer exist: {len(dead)}",
                       "\n".join(f"{e.folder}  ({e.origin})" for e in dead),
                       'Search Windows for "environment variables", open Path, and remove these lines.')
     empty = [e for e in setup.entries if re.search(r"\\Python[\d.-]+\\?$", e.folder, re.I)
              and os.path.isdir(e.folder) and not os.path.exists(os.path.join(e.folder, "python.exe"))]
     if empty:
-        yield Finding("path", f"{len(empty)} Python folder(s) on PATH contain no Python",
+        yield Finding("path", f"Python folders on PATH with no Python inside: {len(empty)}",
                       "\n".join(f"{e.folder}  ({e.origin})" for e in empty),
                       "Probably left by an uninstall. Look inside before removing anything.", serious=False)
 
@@ -126,6 +139,6 @@ def check_installs(setup, today):
 def check_envs(envs):
     broken = [e for e in envs if e.broken]
     if broken:
-        yield Finding("venv", f"{len(broken)} virtual environment(s) are broken",
+        yield Finding("venv", f"Broken virtual environments: {len(broken)}",
                       "\n".join(f"{e.path}\n  needs Python in {e.home}, which is gone" for e in broken),
                       "Recreate them from the project's requirements.txt. They cannot be repaired by moving files.")
