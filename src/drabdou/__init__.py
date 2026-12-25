@@ -1,1 +1,1 @@
-"""A read-only checkup for messy Python setups."""
+"""Dr. Abdou: a read-only checkup for messy Python setups."""
