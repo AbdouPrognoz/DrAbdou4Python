@@ -1,0 +1,18 @@
+[project]
+name = "pycheckup"
+version = "0.1.0"
+description = "Find out what is wrong with your Python setup, and learn why. Read-only."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+pycheckup = "pycheckup.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
